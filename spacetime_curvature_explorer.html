@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spacetime Curvature — General Relativity Explorer</title>
+<style>
+:root{
+  --bg:#050914;--panel:#0d1628;--panel2:#111f36;--line:#243b5c;--text:#edf5ff;
+  --muted:#9aadc9;--cyan:#65d9ff;--gold:#ffc86b;--red:#ff7d83;--green:#7ee2b8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b3152 0%,#081020 45%,var(--bg) 85%);color:var(--text);font:15px/1.55 Inter,system-ui,Segoe UI,sans-serif}
+.wrap{max-width:1240px;margin:auto;padding:28px 20px 56px}
+header{text-align:center;margin-bottom:22px}
+.eyebrow{color:var(--cyan);font-size:.75rem;letter-spacing:.22em;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.045em;line-height:1.08;margin:8px 0 10px}
+header p{color:var(--muted);max-width:760px;margin:auto}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:linear-gradient(145deg,#101d33f2,#091326f5);border:1px solid var(--line);border-radius:17px;padding:17px;box-shadow:0 18px 50px #0005}
+h2{font-size:1rem;margin:0 0 12px}
+h3{font-size:.88rem;margin:0 0 8px;color:#d9eaff}
+.group{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid #20334f}
+.group:last-child{padding:0;margin:0;border:0}
+label{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:.82rem;margin:12px 0 5px}
+output{color:var(--cyan);font-variant-numeric:tabular-nums}
+select,input[type=range]{width:100%}
+select{background:#081326;color:var(--text);border:1px solid #355071;border-radius:9px;padding:10px}
+input[type=range]{accent-color:var(--cyan)}
+button{background:#172b49;color:var(--text);border:1px solid #355071;padding:9px 12px;border-radius:9px;font-weight:650;cursor:pointer}
+button:hover{border-color:var(--cyan);background:#1b385b}
+button.active{background:#07516b;border-color:var(--cyan)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.note{font-size:.78rem;color:var(--muted);margin:8px 0 0}
+.stage{padding:12px;overflow:hidden}
+.stagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:5px 6px 10px}
+.stagehead span{font-size:.78rem;color:var(--muted)}
+canvas{width:100%;height:500px;display:block;border-radius:12px;background:radial-gradient(ellipse at center,#0d1c32,#050b16 72%)}
+.legend{display:flex;gap:15px;flex-wrap:wrap;padding:10px 8px 2px;color:var(--muted);font-size:.78rem}
+.key{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.info{color:var(--muted);font-size:.88rem}
+.equation{background:#071225;border:1px solid #203b5b;border-radius:10px;padding:12px;margin:10px 0;color:#c9edff;overflow:auto}
+.equation .big{font:1.15rem Georgia,serif;color:#fff}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.metric{background:#071225;border:1px solid #20334f;border-radius:10px;padding:10px}
+.metric strong{display:block;color:var(--cyan);font-size:1.05rem}
+.metric small{color:var(--muted)}
+.warning{border-left:3px solid var(--gold);padding:8px 10px;background:#ffc86b0d;color:#c8d5e8;font-size:.8rem;margin-top:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.lower{grid-template-columns:1fr}canvas{height:430px}}
+@media(max-width:520px){.wrap{padding:20px 12px 40px}.metrics{grid-template-columns:1fr 1fr}canvas{height:350px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Einstein's theory of gravity · Interactive physics</div>
+  <h1>Spacetime Curvature</h1>
+  <p>Explore how mass and energy shape spacetime — from the gentle curvature around a planet to the extreme geometry surrounding a black hole.</p>
+</header>
+
+<div class="layout">
+  <aside class="panel">
+    <div class="group">
+      <h2>Choose a gravitational source</h2>
+      <select id="source">
+        <option value="earth">Earth-like planet</option>
+        <option value="jupiter">Jupiter-like planet</option>
+        <option value="sun">Sun-like star</option>
+        <option value="neutron">Neutron star</option>
+        <option value="blackhole">Black hole</option>
+        <option value="custom">Custom compact object</option>
+      </select>
+      <p class="note" id="sourceDesc">A planet produces a weak but measurable curvature of spacetime.</p>
+    </div>
+    <div class="group">
+      <h2>Change the parameters</h2>
+      <label>Mass scale <output id="massOut">1.0</output></label>
+      <input id="mass" type="range" min=".2" max="10" value="1" step=".1">
+      <label>Viewing distance <output id="distOut">2.5 R</output></label>
+      <input id="distance" type="range" min="1.15" max="5" value="2.5" step=".05">
+      <label>Curvature exaggeration <output id="curveOut">1.0×</output></label>
+      <input id="curve" type="range" min=".3" max="3" value="1" step=".1">
+      <div class="btnrow">
+        <button id="reset">Reset view</button>
+        <button id="orbit" class="active">Pause orbit</button>
+      </div>
+      <p class="note">The curvature control changes the visual display only; it does not change the physical source.</p>
+    </div>
+    <div class="group">
+      <h2>What to observe</h2>
+      <div class="info" id="observation">The grid bends toward the planet. The test particle follows a curved path because it moves through curved spacetime.</div>
+    </div>
+    <div class="group">
+      <h2>Physical scale</h2>
+      <div class="metrics">
+        <div class="metric"><strong id="massMetric">1 M⊕</strong><small>Mass</small></div>
+        <div class="metric"><strong id="rsMetric">8.9 mm</strong><small>Schwarzschild radius</small></div>
+        <div class="metric"><strong id="compactMetric">—</strong><small>Compactness at surface</small></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <section class="panel stage">
+      <div class="stagehead">
+        <h2>Interactive spacetime embedding illustration</h2>
+        <span>Drag to rotate · Scroll to zoom</span>
+      </div>
+      <canvas id="scene" aria-label="Animated 3D-like spacetime curvature grid"></canvas>
+      <div class="legend">
+        <span><i class="key" style="background:#54d8ff"></i>Spacetime grid</span>
+        <span><i class="key" style="background:#ffc86b"></i>Massive object</span>
+        <span><i class="key" style="background:#ff858d"></i>Orbiting test particle</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="lower">
+  <section class="panel">
+    <h2>What does General Relativity say?</h2>
+    <p class="info">In General Relativity, gravity is not treated as an ordinary force pulling objects through a fixed space. Matter and energy influence the geometry of spacetime; freely falling objects follow the straightest possible paths — called <em>geodesics</em> — in that curved geometry.</p>
+    <div class="equation"><div class="big">G<sub>μν</sub> + Λg<sub>μν</sub> = (8πG/c⁴) T<sub>μν</sub></div><small>Einstein field equations</small></div>
+    <p class="info">The left side describes spacetime geometry. The right side describes the distribution and flow of energy and momentum.</p>
+  </section>
+  <section class="panel">
+    <h2>Planet versus black hole</h2>
+    <p class="info" id="comparison">For an ordinary planet, the Schwarzschild radius is tiny compared with its physical radius. A black hole forms when mass is compressed within its Schwarzschild radius.</p>
+    <div class="equation"><div class="big">r<sub>s</sub> = 2GM/c²</div><small>Schwarzschild radius for a non-rotating, uncharged mass</small></div>
+    <div class="warning">Important: This is a qualitative embedding diagram, not a full numerical solution of Einstein's equations. The familiar “rubber-sheet” picture is a visualization aid; real spacetime has four dimensions and curvature is not literally a dent into an extra space.</div>
+  </section>
+</div>
+</div>
+<script>
+(() => {
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const G=6.67430e-11,c=299792458,Mearth=5.9722e24,Msun=1.98847e30;
+const presets={
+ earth:{name:'Earth-like planet',mass:Mearth,radius:6.371e6,unit:'M⊕',desc:'A planet produces weak but measurable spacetime curvature. At its surface, the Schwarzschild radius is extremely small compared with the planet radius.',obs:'The grid dips gently toward the planet. Near the surface, clocks tick slightly slower than clocks far away.',color:'#64cfff'},
+ jupiter:{name:'Jupiter-like planet',mass:1.898e27,radius:6.9911e7,unit:'M♃',desc:'Jupiter is much more massive than Earth, so its spacetime curvature is stronger, although it is still far from being a black hole.',obs:'The deeper well represents stronger curvature caused by a larger mass. A moon or spacecraft follows a geodesic around the planet.',color:'#d8b17c'},
+ sun:{name:'Sun-like star',mass:Msun,radius:6.957e8,unit:'M☉',desc:'The Sun curves spacetime around it. This geometry accounts for effects such as the relativistic correction to Mercury’s orbit and the bending of starlight.',obs:'The star creates a deeper curvature well. Light passing nearby follows curved paths in spacetime.',color:'#ffc86b'},
+ neutron:{name:'Neutron star',mass:1.4*Msun,radius:12000,unit:'M☉',desc:'A neutron star packs more than a solar mass into a city-sized radius. Relativistic effects become very strong near its surface.',obs:'The grid becomes sharply curved. Strong gravity produces significant gravitational time dilation near the surface.',color:'#b7c8ff'},
+ blackhole:{name:'Black hole',mass:10*Msun,radius:2*G*10*Msun/(c*c),unit:'M☉',desc:'A non-rotating black hole has an event horizon at its Schwarzschild radius. Inside it, all future-directed paths lead inward.',obs:'The horizon marks the boundary from which light cannot escape to distant observers. The central dark region is a schematic depiction, not a resolved interior.',color:'#ff9a9f'},
+ custom:{name:'Custom compact object',mass:2*Msun,radius:18000,unit:'M☉',desc:'Adjust the mass scale to explore how increasing mass changes the characteristic curvature scale.',obs:'Compare how the curvature changes as you increase mass or move closer to the object.',color:'#ffc86b'}
+};
+let current='earth',massFactor=1,viewDist=2.5,exaggeration=1,angle=0,tilt=.76,zoom=1,drag=null,running=true,last=0;
+function source(){return presets[current]}
+function physical(){
+ const p=source(),m=p.mass*(current==='custom'?massFactor:massFactor),rs=2*G*m/(c*c);
+ const radius=p.radius*(current==='custom'?1:1);
+ return {p,m,rs,radius,compact:rs/radius};
+}
+function fmt(x){if(x<1e-3)return x.toExponential(2);if(x<1)return x.toFixed(3);if(x<1000)return x.toFixed(1);return x.toExponential(2)}
+function updateText(){
+ const {p,m,rs,radius,compact}=physical();
+ $('sourceDesc').textContent=p.desc;
+ $('observation').textContent=p.obs;
+ $('massOut').textContent=massFactor.toFixed(1)+'×';
+ $('distOut').textContent=viewDist.toFixed(2)+' rₛ';
+ $('curveOut').textContent=exaggeration.toFixed(1)+'×';
+ $('massMetric').textContent=fmt(m/(current==='earth'?Mearth:current==='jupiter'?1.898e27:Msun))+' '+p.unit;
+ $('rsMetric').textContent=rs<1?fmt(rs*1000)+' mm':rs<1000?fmt(rs)+' m':fmt(rs/1000)+' km';
+ $('compactMetric').textContent=fmt(compact);
+ $('comparison').textContent=current==='blackhole'
+ ? 'This selected object is modelled as a black hole: its radius is set equal to its Schwarzschild radius. The event horizon is the boundary of no return for outgoing light.'
+ : `For this model, rₛ / R ≈ ${fmt(compact)}. The object's surface lies outside its Schwarzschild radius, so this preset is not a black hole.`;
+}
+function resize(){
+ const dpr=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect();
+ canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);draw();
+}
+function project(x,y,z){
+ // Rotate the horizontal plane, then incline it to make the spatial grid appear three-dimensional.
+ const ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt);
+ const X=x*ca-y*sa,Y=x*sa+y*ca;
+ const W=Y*ct-z*st, Z=Y*st+z*ct;
+ const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(w,h)*.105*zoom;
+ return {x:w/2+X*scale,y:h*.55+W*scale-Z*scale*.08};
+}
+function well(x,y){
+ const r=Math.sqrt(x*x+y*y);
+ const {rs}=physical();
+ const scale=Math.max(.55,Math.min(2.8,rs/14000));
+ return -exaggeration*scale*1.05/Math.sqrt(r*r+.16);
+}
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ ctx.clearRect(0,0,w,h);
+ const extent=5.3,segments=44;
+ // Grid lines in two perpendicular families. The vertical displacement is a visual embedding.
+ for(let family=0;family<2;family++){
+  for(let k=-segments/2;k<=segments/2;k++){
+   ctx.beginPath();let started=false;
+   for(let j=0;j<=segments;j++){
+    const t=-extent+2*extent*j/segments;
+    let x=family===0?t:k*extent/(segments/2),y=family===0?k*extent/(segments/2):t;
+    const z=well(x,y),p=project(x,y,z);
+    if(!started){ctx.moveTo(p.x,p.y);started=true}else ctx.lineTo(p.x,p.y);
+   }
+   ctx.strokeStyle=family===0?'rgba(77,195,238,.43)':'rgba(90,143,205,.38)';
+   ctx.lineWidth=(k===0?1.35:.75);ctx.stroke();
+  }
+ }
+ const center=project(0,0,well(0,0));
+ const {p,rs}=physical();
+ const radius=current==='blackhole'?Math.max(17,Math.min(40,rs/physical().rs*25)):current==='neutron'?24:current==='sun'?29:current==='jupiter'?25:22;
+ // glow and body
+ let glow=ctx.createRadialGradient(center.x,center.y,3,center.x,center.y,radius*2.8);
+ glow.addColorStop(0,p.color+'aa');glow.addColorStop(1,p.color+'00');
+ ctx.fillStyle=glow;ctx.beginPath();ctx.arc(center.x,center.y,radius*2.8,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(center.x,center.y,radius,0,Math.PI*2);
+ ctx.fillStyle=current==='blackhole'?'#02040a':p.color;ctx.fill();
+ ctx.strokeStyle=current==='blackhole'?'#ffb0b4':'#fff5';ctx.lineWidth=1.6;ctx.stroke();
+ if(current==='blackhole'){
+   ctx.beginPath();ctx.arc(center.x,center.y,radius+7,0,Math.PI*2);ctx.strokeStyle='#ff7d83';ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='#ffb5b9';ctx.font='12px system-ui';ctx.fillText('event horizon',center.x+radius+13,center.y-8);
+ }
+ // Orbiting test particle follows a circular path in the schematic.
+ const orbitR=viewDist;
+ ctx.beginPath();
+ for(let i=0;i<=180;i++){let a=i/180*Math.PI*2,x=orbitR*Math.cos(a),y=orbitR*Math.sin(a),pt=project(x,y,well(x,y));if(i===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y)}
+ ctx.strokeStyle='rgba(255,200,107,.5)';ctx.setLineDash([4,5]);ctx.stroke();ctx.setLineDash([]);
+ const ox=orbitR*Math.cos(angle*1.1),oy=orbitR*Math.sin(angle*1.1),op=project(ox,oy,well(ox,oy));
+ ctx.beginPath();ctx.arc(op.x,op.y,6,0,Math.PI*2);ctx.fillStyle='#ff858d';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.stroke();
+ ctx.fillStyle='#d9eaff';ctx.font='12px system-ui';ctx.fillText(p.name,Math.min(w-130,center.x+radius+12),center.y+radius+19);
+ ctx.fillStyle='#9aadc9';ctx.font='11px system-ui';ctx.fillText('Schematic spatial slice — not to scale',12,h-12);
+}
+function animate(t){if(running){if(last)angle+=(t-last)*.00018;last=t;draw()}requestAnimationFrame(animate)}
+$('source').addEventListener('change',e=>{current=e.target.value;massFactor=1;$('mass').value=1;updateText();draw()});
+$('mass').addEventListener('input',e=>{massFactor=Number(e.target.value);updateText();draw()});
+$('distance').addEventListener('input',e=>{viewDist=Number(e.target.value);updateText();draw()});
+$('curve').addEventListener('input',e=>{exaggeration=Number(e.target.value);updateText();draw()});
+$('reset').addEventListener('click',()=>{angle=0;tilt=.76;zoom=1;viewDist=2.5;exaggeration=1;massFactor=1;$('distance').value=2.5;$('curve').value=1;$('mass').value=1;updateText();draw()});
+$('orbit').addEventListener('click',()=>{running=!running;$('orbit').textContent=running?'Pause orbit':'Resume orbit';$('orbit').classList.toggle('active',running);if(running)last=0});
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;angle+=(e.clientX-drag.x)*.008;tilt=Math.max(.25,Math.min(1.3,tilt+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};draw()});
+canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.65,Math.min(1.65,zoom*(e.deltaY>0?.94:1.06)));draw()},{passive:false});
+window.addEventListener('resize',resize);
+updateText();resize();requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
